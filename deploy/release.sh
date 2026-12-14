@@ -20,6 +20,7 @@ for app in web profil admin; do
   docker build \
     --file "$src/deploy/Dockerfile" \
     --build-arg "APP=$app" \
+    --build-arg "ENV_SUM=$(sha256sum "$root/env/$app.env" | cut -c1-16)" \
     --secret "id=buildenv,src=$root/env/$app.env" \
     --tag "msh-$app:$rev" \
     "$src"

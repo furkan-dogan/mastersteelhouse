@@ -13,11 +13,15 @@ FROM deps AS app
 ARG APP
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
+# Changes whenever the environment file does, so the build below is not
+# served from cache with stale values.
+ARG ENV_SUM
 # The app's environment is needed while building (public values are inlined
 # and static pages read the CMS). It is mounted for this step only and is
 # not stored in the image.
 RUN --mount=type=secret,id=buildenv,target=/repo/apps/${APP}/.env.production.local,required=true \
-    pnpm --filter "mastersteelhouse-${APP}" build \
+    echo "environment ${ENV_SUM}" \
+    && pnpm --filter "mastersteelhouse-${APP}" build \
     && chown -R node:node "/repo/apps/${APP}/.next"
 
 ENV NODE_ENV=production
