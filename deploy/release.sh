@@ -73,4 +73,6 @@ for app in web profil admin; do
     case " $keep " in *" $tag "*) ;; *) docker rmi "msh-$app:$tag" >/dev/null || true ;; esac
   done
 done
+# Build cache older than a week is not worth its disk space.
+docker builder prune --force --filter "until=168h" >/dev/null || true
 echo "released $rev"
