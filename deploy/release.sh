@@ -32,7 +32,26 @@ if [ "${BUILD_ONLY:-0}" = "1" ]; then
 fi
 
 cp "$src/deploy/compose.yml" "$root/compose.yml"
-REV=$rev docker compose --file "$root/compose.yml" --project-directory "$root" up --detach --wait
+install -m 755 "$src/deploy/backup-cms.sh" "$root/backup-cms.sh"
+
+compose() {
+  REV=$rev docker compose --file "$root/compose.yml" --project-directory "$root" "$@"
+}
+
+# Replace one app at a time without a gap: start a second container on the
+# new image, wait until it is healthy, give the proxy time to see it (it
+# re-resolves service names every 10 s), then retire the old one.
+for app in web profil admin; do
+  old=$(compose ps --quiet "$app" || true)
+  if [ -z "$old" ]; then
+    compose up --detach --wait --no-deps "$app"
+    continue
+  fi
+  compose up --detach --wait --no-deps --no-recreate --scale "$app=2" "$app"
+  sleep 12
+  docker stop $old >/dev/null
+  docker rm $old >/dev/null
+done
 
 if [ -f "$root/current" ] && [ "$(cat "$root/current")" != "$rev" ]; then
   cp "$root/current" "$root/previous"
