@@ -52,7 +52,7 @@ const CSP = [
   `script-src-elem 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://googleads.g.doubleclick.net https://connect.facebook.net`,
   "style-src 'self' 'unsafe-inline'",
   "style-src-elem 'self' 'unsafe-inline'",
-  "img-src 'self' data: https://pub-d48ad607846349fc992b42968ced0d17.r2.dev https://www.google.com https://www.google.com.tr https://googleads.g.doubleclick.net https://www.facebook.com",
+  "img-src 'self' data: https://img.mastersteelhouse.com https://pub-d48ad607846349fc992b42968ced0d17.r2.dev https://www.google.com https://www.google.com.tr https://googleads.g.doubleclick.net https://www.facebook.com",
   "font-src 'self'",
   "connect-src 'self' https://formspree.io https://www.googletagmanager.com https://www.google-analytics.com https://analytics.google.com https://ad.doubleclick.net https://stats.g.doubleclick.net https://www.google.com",
   "media-src 'self' https://cdn.coverr.co",
@@ -126,10 +126,10 @@ const nextConfig = {
     ]
   },
   images: {
-    // Temporarily served as-is: the hosted optimizer rejects requests once the
-    // plan's transformation quota is spent. Re-enable with the image service.
-    unoptimized: true,
-    formats: ['image/avif', 'image/webp'],
+    // Resizing and format conversion happen in the image service; see
+    // lib/image-loader.ts.
+    loader: 'custom',
+    loaderFile: './lib/image-loader.ts',
     qualities: [75, 82, 88, 90],
     remotePatterns: [
       { protocol: 'https', hostname: '**.r2.dev' },

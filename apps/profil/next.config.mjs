@@ -38,7 +38,7 @@ const CSP = [
   "script-src-elem 'self' 'unsafe-inline' https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline'",
   "style-src-elem 'self' 'unsafe-inline'",
-  `img-src 'self' https://${configuredHost}`,
+  `img-src 'self' https://img.mastersteelhouse.com https://${configuredHost}`,
   "font-src 'self'",
   "connect-src 'self' https://formspree.io https://www.googletagmanager.com https://www.google-analytics.com",
   // process-timeline.tsx uses a Wikimedia Commons stock video for the
@@ -87,9 +87,10 @@ const nextConfig = {
         pathname: '/**',
       },
     ],
-    // Temporarily served as-is: the hosted optimizer rejects requests once the
-    // plan's transformation quota is spent. Re-enable with the image service.
-    unoptimized: true,
+    // Resizing and format conversion happen in the image service; see
+    // lib/image-loader.ts.
+    loader: 'custom',
+    loaderFile: './lib/image-loader.ts',
   },
 }
 
