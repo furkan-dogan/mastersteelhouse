@@ -51,6 +51,10 @@ for app in web profil admin; do
   sleep 12
   docker stop $old >/dev/null
   docker rm $old >/dev/null
+  # The proxy may still hold the retired address for up to 10 s. Wait before
+  # the next app starts, so a new container cannot be given that address
+  # and receive another site's requests.
+  sleep 12
 done
 
 if [ -f "$root/current" ] && [ "$(cat "$root/current")" != "$rev" ]; then
