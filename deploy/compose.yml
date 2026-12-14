@@ -1,0 +1,47 @@
+name: msh
+
+# The three sites, reached only through the edge proxy over edge_msh.
+# REV selects the image built by deploy/release.sh; env files live next to
+# this file on the server and are never part of the package.
+x-app: &app
+  restart: always
+  mem_limit: 1g
+  healthcheck:
+    test:
+      - CMD
+      - node
+      - -e
+      - "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.status < 500 ? 0 : 1)).catch(() => process.exit(1))"
+    interval: 15s
+    timeout: 5s
+    retries: 4
+    start_period: 20s
+
+services:
+  web:
+    <<: *app
+    image: msh-web:${REV:?REV is required}
+    env_file: ./env/web.env
+    networks:
+      edge_msh:
+        aliases: [msh-web]
+
+  profil:
+    <<: *app
+    image: msh-profil:${REV:?REV is required}
+    env_file: ./env/profil.env
+    networks:
+      edge_msh:
+        aliases: [msh-profil]
+
+  admin:
+    <<: *app
+    image: msh-admin:${REV:?REV is required}
+    env_file: ./env/admin.env
+    networks:
+      edge_msh:
+        aliases: [msh-admin]
+
+networks:
+  edge_msh:
+    external: true
