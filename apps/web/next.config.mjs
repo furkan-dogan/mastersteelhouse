@@ -126,8 +126,9 @@ const nextConfig = {
     ]
   },
   images: {
-    // Keep dev flexible for local proxy/debug, optimize in production.
-    unoptimized: isDev,
+    // Temporarily served as-is: the hosted optimizer rejects requests once the
+    // plan's transformation quota is spent. Re-enable with the image service.
+    unoptimized: true,
     formats: ['image/avif', 'image/webp'],
     qualities: [75, 82, 88, 90],
     remotePatterns: [

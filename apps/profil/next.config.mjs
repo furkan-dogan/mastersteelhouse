@@ -87,7 +87,9 @@ const nextConfig = {
         pathname: '/**',
       },
     ],
-    unoptimized: process.env.NODE_ENV === 'development',
+    // Temporarily served as-is: the hosted optimizer rejects requests once the
+    // plan's transformation quota is spent. Re-enable with the image service.
+    unoptimized: true,
   },
 }
 
