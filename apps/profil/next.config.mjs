@@ -38,13 +38,13 @@ const CSP = [
   "script-src-elem 'self' 'unsafe-inline' https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline'",
   "style-src-elem 'self' 'unsafe-inline'",
-  `img-src 'self' https://img.mastersteelhouse.com https://${configuredHost}`,
+  `img-src 'self' https://img.mastersteelhouse.com https://cdn.mastersteelhouse.com https://${configuredHost}`,
   "font-src 'self'",
   "connect-src 'self' https://formspree.io https://www.googletagmanager.com https://www.google-analytics.com",
   // process-timeline.tsx uses a Wikimedia Commons stock video for the
   // "Üretim" step; found via a production console-error audit showing a
   // live CSP violation for this exact host.
-  "media-src 'self' https://upload.wikimedia.org",
+  "media-src 'self' https://cdn.mastersteelhouse.com https://upload.wikimedia.org",
   "frame-src 'self'",
   "worker-src 'self'",
   "manifest-src 'self'",

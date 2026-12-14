@@ -106,6 +106,16 @@ const CMS_REVALIDATE_SECONDS = Number.parseInt(process.env.CMS_REVALIDATE_SECOND
 // suspected of serving stale content.
 const CMS_FORCE_NO_STORE = (process.env.CMS_FORCE_NO_STORE ?? 'false').trim().toLowerCase() === 'true'
 
+// Media uploaded before the bucket had its own domain is stored in the CMS
+// with the bucket's rate-limited development URL. Serve it from the CDN
+// domain instead; the stored documents are left as they are.
+const LEGACY_MEDIA_ORIGIN = 'https://pub-d48ad607846349fc992b42968ced0d17.r2.dev/'
+const MEDIA_ORIGIN = 'https://cdn.mastersteelhouse.com/'
+
+function parseCmsJson(raw: string): unknown {
+  return JSON.parse(IS_DEV ? raw : raw.replaceAll(LEGACY_MEDIA_ORIGIN, MEDIA_ORIGIN))
+}
+
 function isR2DevUrl(url: string) {
   return /^https:\/\/[^/]+\.r2\.dev\//i.test(url)
 }
@@ -165,7 +175,7 @@ async function readJson<T>(fileName: string, devApiPath?: string): Promise<T> {
         next: !shouldBypassCache ? { revalidate: CMS_REVALIDATE_SECONDS } : undefined,
       })
       if (response.ok) {
-        return (await response.json()) as T
+        return parseCmsJson(await response.text()) as T
       }
     } catch {
       // R2 erişim hatası, yerel dosyaya düş
@@ -173,7 +183,7 @@ async function readJson<T>(fileName: string, devApiPath?: string): Promise<T> {
   }
 
   const raw = await fs.readFile(getContentPath(fileName), 'utf8')
-  return JSON.parse(raw) as T
+  return parseCmsJson(raw) as T
 }
 
 function buildShortName(name: string) {

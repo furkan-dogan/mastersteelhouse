@@ -45,6 +45,16 @@ function resolveR2BaseUrl() {
     .replace(/\/$/, '')
 }
 
+// Media uploaded before the bucket had its own domain is stored in the CMS
+// with the bucket's rate-limited development URL. Serve it from the CDN
+// domain instead; the stored documents are left as they are.
+const LEGACY_MEDIA_ORIGIN = 'https://pub-d48ad607846349fc992b42968ced0d17.r2.dev/'
+const MEDIA_ORIGIN = 'https://cdn.mastersteelhouse.com/'
+
+function parseCmsJson(raw: string): unknown {
+  return JSON.parse(IS_DEV ? raw : raw.replaceAll(LEGACY_MEDIA_ORIGIN, MEDIA_ORIGIN))
+}
+
 function isR2DevUrl(url: string) {
   return /^https:\/\/[^/]+\.r2\.dev\//i.test(url)
 }
@@ -89,7 +99,7 @@ async function fetchJson<T>(url: string, { forceNoStore = false }: { forceNoStor
     })
 
     if (!response.ok) return null
-    return (await response.json()) as T
+    return parseCmsJson(await response.text()) as T
   } catch {
     return null
   }
@@ -116,7 +126,7 @@ export async function readCmsJson<T>({
 
   try {
     const raw = await fs.readFile(resolveLocalContentPath(localFileName), 'utf8')
-    const parsed = JSON.parse(raw) as unknown
+    const parsed = parseCmsJson(raw)
     if (validate(parsed)) {
       if (!IS_DEV && r2FetchAttempted) {
         console.warn(`[CMS] Falling back to local content for ${localFileName}. Check R2_PUBLIC_BASE_URL and R2 object sync.`)
