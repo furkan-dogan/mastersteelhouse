@@ -1,0 +1,73 @@
+name: Deploy
+
+# Every push to main is checked and then released to the server.
+#
+# The key used here may run one command on the server, the release entry
+# point (deploy/receive.sh), and nothing else. A release from here updates
+# application code only; changes to the files under deploy/ that run on the
+# server need a manual release with scripts/ship.sh. The server address and
+# the keys are repository secrets.
+
+on:
+  push:
+    branches: [main]
+
+# One release at a time, in push order.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.32.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
+      - name: Type check
+        run: |
+          for app in web profil admin; do
+            (cd "apps/$app" && pnpm exec next typegen && pnpm exec tsc --noEmit -p .)
+          done
+      - name: Tests
+        run: |
+          pnpm --filter mastersteelhouse-web test:seo
+          pnpm --filter mastersteelhouse-admin test:image-optimization
+
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package and release
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          rev=$(git rev-parse --short=12 HEAD)
+          scripts/package.sh "$RUNNER_TEMP/$rev.tar.gz"
+
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+          # The server runs its release entry point whatever is sent here;
+          # the argument is the revision and the package goes in on stdin.
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=30 "$DEPLOY_HOST" "$rev" < "$RUNNER_TEMP/$rev.tar.gz"

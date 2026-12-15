@@ -15,4 +15,5 @@ scripts/package.sh "$work/$rev.tar.gz"
 
 ssh "$host" "mkdir -p $root/src/$rev"
 ssh "$host" "tar -xzf - -C $root/src/$rev" < "$work/$rev.tar.gz"
-ssh "$host" "BUILD_ONLY=${BUILD_ONLY:-0} bash $root/src/$rev/deploy/release.sh $rev"
+# A release started by hand is trusted to update the deploy files too.
+ssh "$host" "TRUSTED=1 BUILD_ONLY=${BUILD_ONLY:-0} bash $root/src/$rev/deploy/release.sh $rev"

@@ -16,6 +16,25 @@ for app in web profil admin; do
   [ -f "$root/env/$app.env" ] || { echo "missing $root/env/$app.env" >&2; exit 1; }
 done
 
+exec 9>"$root/.release.lock"
+if ! flock -n 9; then
+  echo "another release is running" >&2
+  exit 4
+fi
+
+# The files that run on the server itself. A manual release (TRUSTED=1,
+# set by scripts/ship.sh) installs them; an automated release uses the
+# installed copies and stops if the package carries different ones.
+for file in compose.yml release.sh receive.sh backup-cms.sh; do
+  if [ "${TRUSTED:-0}" = "1" ]; then
+    install -m 755 "$src/deploy/$file" "$root/$file"
+  elif ! cmp -s "$src/deploy/$file" "$root/$file"; then
+    echo "deploy file differs from the installed one: $file" >&2
+    exit 3
+  fi
+done
+chmod 644 "$root/compose.yml"
+
 for app in web profil admin; do
   docker build \
     --file "$src/deploy/Dockerfile" \
@@ -31,8 +50,6 @@ if [ "${BUILD_ONLY:-0}" = "1" ]; then
   exit 0
 fi
 
-cp "$src/deploy/compose.yml" "$root/compose.yml"
-install -m 755 "$src/deploy/backup-cms.sh" "$root/backup-cms.sh"
 
 compose() {
   REV=$rev docker compose --file "$root/compose.yml" --project-directory "$root" "$@"
