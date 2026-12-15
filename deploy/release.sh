@@ -25,7 +25,7 @@ fi
 # The files that run on the server itself. A manual release (TRUSTED=1,
 # set by scripts/ship.sh) installs them; an automated release uses the
 # installed copies and stops if the package carries different ones.
-for file in compose.yml release.sh receive.sh backup-cms.sh; do
+for file in compose.yml release.sh receive.sh backup-cms.sh backup-media.sh; do
   if [ "${TRUSTED:-0}" = "1" ]; then
     install -m 755 "$src/deploy/$file" "$root/$file"
   elif ! cmp -s "$src/deploy/$file" "$root/$file"; then
