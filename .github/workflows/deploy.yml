@@ -11,6 +11,8 @@ name: Deploy
 on:
   push:
     branches: [main]
+  # Manual run from the Actions tab (same checks, same release).
+  workflow_dispatch:
 
 # One release at a time, in push order.
 concurrency:
@@ -53,11 +55,20 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      # The server takes SSH only through its Cloudflare tunnel: Cloudflare
+      # checks the Access service token first, then the server checks the key.
+      - name: Install cloudflared
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/cloudflared.deb" https://github.com/cloudflare/cloudflared/releases/download/2026.12.2/cloudflared-linux-amd64.deb
+          echo "a260a36f2ca67f64f71c8cdfda0e1c7a5c8bc32c6da0bb186f4a3e4481a11ac9  $RUNNER_TEMP/cloudflared.deb" | sha256sum -c -
+          sudo dpkg -i "$RUNNER_TEMP/cloudflared.deb"
       - name: Package and release
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
         run: |
           rev=$(git rev-parse --short=12 HEAD)
           scripts/package.sh "$RUNNER_TEMP/$rev.tar.gz"
@@ -70,4 +81,5 @@ jobs:
           # The server runs its release entry point whatever is sent here;
           # the argument is the revision and the package goes in on stdin.
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            -o ServerAliveInterval=30 "$DEPLOY_HOST" "$rev" < "$RUNNER_TEMP/$rev.tar.gz"
+            -o ServerAliveInterval=30 -o ProxyCommand="cloudflared access ssh --hostname %h" \
+            "$DEPLOY_HOST" "$rev" < "$RUNNER_TEMP/$rev.tar.gz"
